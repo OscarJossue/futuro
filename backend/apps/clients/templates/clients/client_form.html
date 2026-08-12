@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load ui %}
+{% block title %}{{ title }} | Navegare D Tech{% endblock %}
+{% block content %}
+<div class="page-header"><div><span class="eyebrow">CLIENTE</span><h1>{{ title }}</h1><p>Registra la información que aparecerá en el contrato y en la instalación.</p></div></div>
+<form method="post" class="card form-card">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert error">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="form-grid">
+    {% for field in form %}<div class="field {% if field.name == 'notes' or field.name == 'address' or field.name == 'reference' %}span-2{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}
+  </div>
+  <div class="form-actions"><button class="btn btn-primary">Guardar cliente</button><a class="btn btn-secondary" href="{% if object %}{% url 'clients:detail' object.pk %}{% else %}{% url 'contracts:create' %}{% endif %}">Cancelar</a></div>
+</form>
+{% endblock %}

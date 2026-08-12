@@ -1,0 +1,47 @@
+{% extends 'base.html' %}{% load ui %}
+{% block title %}Panel principal | Navegare D Tech{% endblock %}
+{% block content %}
+<div class="page-header hero-header">
+  <div>
+    <span class="eyebrow">RESUMEN OPERATIVO</span>
+    <h1>Contratos e instalaciones</h1>
+    <p>Controla firmas digitales, documentación de identidad y asignaciones técnicas desde un solo lugar.</p>
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-primary" href="{% url 'contracts:create' %}">{% icon 'plus' %} Nuevo contrato</a>
+    <a class="btn btn-secondary" href="{% url 'installations:create' %}">{% icon 'calendar' %} Programar instalación</a>
+  </div>
+</div>
+
+<div class="metric-grid">
+  <article class="metric-card"><span>Contratos este mes</span><strong>{{ metrics.contracts_month }}</strong><small>Documentos creados</small></article>
+  <article class="metric-card"><span>Pendientes de firma</span><strong>{{ metrics.pending_signature }}</strong><small>Enviados o vistos</small></article>
+  <article class="metric-card accent-green"><span>Contratos firmados</span><strong>{{ metrics.signed }}</strong><small>Listos para instalación</small></article>
+  <article class="metric-card"><span>Instalaciones activas</span><strong>{{ metrics.scheduled }}</strong><small>{{ metrics.today }} programadas hoy</small></article>
+</div>
+
+<div class="dashboard-grid">
+  <section class="card table-card">
+    <div class="section-heading"><div><span class="eyebrow">CONTRATOS</span><h2>Actividad reciente</h2></div><a href="{% url 'contracts:list' %}">Ver todos</a></div>
+    <div class="compact-list">
+      {% for object in recent_contracts %}
+      <a href="{% url 'contracts:detail' object.pk %}">
+        <span><strong>{{ object.number }}</strong><small>{{ object.client.display_name }} · {{ object.plan_name }}</small></span>
+        <span class="status-pill status-{{ object.status }}">{{ object.get_status_display }}</span>
+      </a>
+      {% empty %}<p class="empty-state">Todavía no hay contratos registrados.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="card table-card">
+    <div class="section-heading"><div><span class="eyebrow">AGENDA TÉCNICA</span><h2>Próximas instalaciones</h2></div><a href="{% url 'installations:list' %}">Ver agenda</a></div>
+    <div class="compact-list">
+      {% for object in upcoming_installations %}
+      <a href="{% url 'installations:detail' object.pk %}">
+        <span><strong>{{ object.scheduled_date|date:'d/m' }} · {{ object.scheduled_time|time:'H:i' }}</strong><small>{{ object.contract.display_client_name }} · {{ object.technician.name }}</small></span>
+        <span class="status-pill install-{{ object.status }}">{{ object.get_status_display }}</span>
+      </a>
+      {% empty %}<p class="empty-state">No hay instalaciones próximas.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

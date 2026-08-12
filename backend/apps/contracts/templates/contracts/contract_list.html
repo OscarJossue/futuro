@@ -1,0 +1,23 @@
+{% extends 'base.html' %}{% load ui %}
+{% block title %}Contratos | Navegare D Tech{% endblock %}
+{% block content %}
+<div class="page-header"><div><span class="eyebrow">MÓDULO PRINCIPAL</span><h1>Contratos</h1><p>Crea, envía y controla contratos digitales con documentos de identidad y firma electrónica.</p></div><div class="header-actions"><a class="btn btn-secondary" href="{% url 'clients:create' %}">{% icon 'user' %} Nuevo cliente</a><a class="btn btn-primary" href="{% url 'contracts:create' %}">{% icon 'plus' %} Nuevo contrato</a></div></div>
+<section class="card table-card">
+  <form method="get" class="table-toolbar">
+    <input class="form-control search-input" name="q" value="{{ q }}" placeholder="Buscar por contrato, cliente o cédula">
+    <select class="form-select" name="estado" style="max-width:230px"><option value="">Todos los estados</option>{% for value,label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button class="btn btn-secondary">Filtrar</button>
+  </form>
+  <div class="table-wrap"><table><thead><tr><th>Contrato</th><th>Cliente</th><th>Plan</th><th>Documentos</th><th>Estado</th><th>Fecha</th><th></th></tr></thead><tbody>
+    {% for object in objects %}<tr>
+      <td><strong>{{ object.number }}</strong><small>Revisión {{ object.revision }}</small></td>
+      <td>{{ object.client.display_name }}<small>{{ object.client.identification }}</small></td>
+      <td>{{ object.plan_name }}<small>{{ object.speed }} · ${{ object.monthly_fee|floatformat:2 }}</small></td>
+      <td>{% if object.documents_complete %}<span class="status-pill status-signed">3/3 recibidos</span>{% else %}<span class="status-pill status-ready">{{ object.document_progress }}/3</span>{% endif %}</td>
+      <td><span class="status-pill status-{{ object.status }}">{{ object.get_status_display }}</span></td>
+      <td>{{ object.issue_date|date:'d/m/Y' }}</td>
+      <td class="actions-cell"><a class="icon-button" href="{% url 'contracts:detail' object.pk %}" title="Ver contrato">{% icon 'eye' %}</a>{% if object.can_edit %}<a class="icon-button" href="{% url 'contracts:update' object.pk %}" title="Editar">{% icon 'edit' %}</a>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="7"><div class="empty-state">No hay contratos registrados.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% load ui %}
+{% block title %}{{ title }} | Navegare D Tech{% endblock %}
+{% block content %}
+<div class="page-header"><div><span class="eyebrow">CONTRATO DE INTERNET</span><h1>{{ title }}</h1><p>Completa la información comercial. El cliente cargará sus documentos y firma desde el enlace seguro.</p></div>{% if object %}<a class="btn btn-secondary" href="{% url 'contracts:detail' object.pk %}">{% icon 'back' %} Volver</a>{% endif %}</div>
+<form method="post" class="card form-card">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert error">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="form-grid">
+    {% for field in form %}
+    <div class="field {% if field.name == 'installation_address' or field.name == 'location_reference' or field.name == 'commercial_notes' or field.name == 'terms_and_conditions' or field.name == 'equipment_description' %}span-2{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}
+      {% if field.name == 'client' %}<small>¿No aparece? <a href="{% url 'clients:create' %}" style="color:#2146FF;font-weight:800">Crear cliente nuevo</a>.</small>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="form-actions"><button class="btn btn-secondary" name="submit_action" value="draft">Guardar borrador</button><button class="btn btn-primary" name="submit_action" value="ready">Guardar y dejar listo para enviar</button><a class="btn btn-secondary" href="{% url 'contracts:list' %}">Cancelar</a></div>
+</form>
+{% endblock %}

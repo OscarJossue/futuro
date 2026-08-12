@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<body style="margin:0;padding:0;background:#f2f6ff;font-family:Arial,Helvetica,sans-serif;color:#0d1838">
+  <table width="100%" cellpadding="0" cellspacing="0" style="padding:28px 12px;background:#f2f6ff">
+    <tr><td align="center">
+      <table width="620" cellpadding="0" cellspacing="0" style="max-width:620px;width:100%;background:#ffffff;border-radius:18px;overflow:hidden;border:1px solid #dce6fb">
+        <tr><td style="padding:26px 30px;background:#020A2E;color:#fff">
+          <div style="font-size:11px;letter-spacing:2px;color:#00FF25;font-weight:700">FIBRA ÓPTICA · GESTIÓN DIGITAL</div>
+          <div style="font-size:26px;font-weight:800;margin-top:5px">{{ company.company_name|default:'Navegare D Tech' }}</div>
+        </td></tr>
+        <tr><td style="padding:32px 30px">
+          <h1 style="font-size:24px;line-height:1.2;margin:0 0 16px;color:#06164D">{{ heading }}</h1>
+          <div style="font-size:15px;line-height:1.7;white-space:pre-line;color:#334155">{{ body }}</div>
+          {% if action_url %}
+          <p style="margin:28px 0 18px"><a href="{{ action_url }}" style="display:inline-block;background:#2146FF;color:#fff;text-decoration:none;padding:14px 22px;border-radius:10px;font-weight:700">{{ action_label }}</a></p>
+          {% endif %}
+          {% if action_hint %}<p style="font-size:12px;color:#64748b;line-height:1.5">{{ action_hint }}</p>{% endif %}
+          {% if has_attachments %}<p style="font-size:12px;color:#64748b">Este correo incluye archivos adjuntos relacionados con la gestión.</p>{% endif %}
+        </td></tr>
+        <tr><td style="padding:18px 30px;background:#06164D;color:#a7b7de;font-size:11px">Mensaje automático de {{ company.company_name|default:'Navegare D Tech' }}.</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

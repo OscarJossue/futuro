@@ -1,0 +1,4 @@
+<div class="settings-tabs">
+  <a href="{% url 'company:general' %}" class="{% if request.resolver_match.url_name == 'general' %}active{% endif %}">Empresa</a>
+  <a href="{% url 'company:email' %}" class="{% if request.resolver_match.url_name == 'email' or request.resolver_match.url_name == 'test_email' %}active{% endif %}">Correo SMTP</a>
+</div>

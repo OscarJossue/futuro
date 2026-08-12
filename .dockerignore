@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+__pycache__
+*.pyc
+backend/staticfiles
+backend/media
+.venv
+
+backend/private_media

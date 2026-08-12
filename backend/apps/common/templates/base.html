@@ -1,0 +1,46 @@
+{% load static ui %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#020A2E">
+  <title>{% block title %}Navegare D Tech CRM{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'common/css/app.css' %}">
+  {% block styles %}{% endblock %}
+</head>
+<body class="app-body">
+  <aside class="sidebar" id="sidebar">
+    <a href="{% url 'dashboard:index' %}" class="brand-panel" aria-label="Ir al panel principal">
+      {% if company.logo %}<img src="{{ company.logo.url }}" alt="{{ company.company_name }}" class="brand-image">{% else %}<div class="wordmark"><span>NAVEGARE</span><strong>D TECH</strong><small>FIBRA ÓPTICA</small></div>{% endif %}
+    </a>
+    <nav class="sidebar-nav">
+      <span class="nav-section">GENERAL</span>
+      <a class="{% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:index' %}">{% icon 'dashboard' %}<span>Panel principal</span></a>
+      <span class="nav-section">OPERACIÓN</span>
+      <a class="{% if request.resolver_match.namespace == 'contracts' or request.resolver_match.namespace == 'clients' %}active{% endif %}" href="{% url 'contracts:list' %}">{% icon 'contract' %}<span>Contratos</span></a>
+      <a class="{% if request.resolver_match.namespace == 'installations' %}active{% endif %}" href="{% url 'installations:list' %}">{% icon 'install' %}<span>Instalaciones</span></a>
+      {% if user.is_staff %}
+      <span class="nav-section">CONFIGURACIÓN</span>
+      <a class="{% if request.resolver_match.url_name == 'general' %}active{% endif %}" href="{% url 'company:general' %}">{% icon 'settings' %}<span>Empresa</span></a>
+      <a class="{% if request.resolver_match.url_name == 'email' %}active{% endif %}" href="{% url 'company:email' %}">{% icon 'mail' %}<span>Correo SMTP</span></a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-footer"><span class="fiber-dot"></span> CRM OPERATIVO · NAVEGARE D TECH</div>
+  </aside>
+  <div class="sidebar-overlay" data-menu-toggle></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="topbar-menu" type="button" data-menu-toggle aria-label="Abrir menú">{% icon 'menu' %}</button>
+      <div class="topbar-company"><span class="topbar-label">NAVEGARE D TECH</span><strong>Contratos e instalaciones</strong></div>
+      <div class="topbar-user"><span>{{ request.user.get_full_name|default:request.user.username }}</span><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="icon-action" title="Cerrar sesión" aria-label="Cerrar sesión">{% icon 'logout' %}</button></form></div>
+    </header>
+    <main class="main-content">
+      {% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <script src="{% static 'common/js/app.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

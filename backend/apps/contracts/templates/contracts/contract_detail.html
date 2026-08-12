@@ -1,0 +1,78 @@
+{% extends 'base.html' %}{% load ui %}
+{% block title %}{{ object.number }} | Navegare D Tech{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><span class="eyebrow">CONTRATO {{ object.number }}</span><h1>{{ object.client.display_name }}</h1><p>{{ object.plan_name }} · {{ object.speed }} · {{ object.installation_address }}</p></div>
+  <div class="header-actions">
+    {% if object.can_edit %}<a class="btn btn-secondary" href="{% url 'contracts:update' object.pk %}">{% icon 'edit' %} Editar</a>{% endif %}
+    <a class="btn btn-secondary" href="{% url 'contracts:pdf' object.pk %}" target="_blank">{% icon 'download' %} {% if object.status == 'signed' %}PDF final{% else %}Ver PDF{% endif %}</a>
+    {% if object.can_send or object.can_resend %}<form method="post" action="{% url 'contracts:send' object.pk %}">{% csrf_token %}<button class="btn btn-primary">{% icon 'send' %} {% if object.can_resend %}Reenviar enlace{% else %}Enviar para firma{% endif %}</button></form>{% endif %}
+    {% if object.status == 'signed' %}{% if not object.installation %}<a class="btn btn-success" href="{% url 'installations:create' %}?contrato={{ object.pk }}">{% icon 'calendar' %} Programar instalación</a>{% else %}<a class="btn btn-success" href="{% url 'installations:detail' object.installation.pk %}">{% icon 'install' %} Ver instalación</a>{% endif %}{% endif %}
+  </div>
+</div>
+
+<div class="metric-grid">
+  <article class="metric-card"><span>Estado</span><strong style="font-size:22px">{{ object.get_status_display }}</strong><small>{% if object.viewed_at %}Visto {{ object.viewed_at|date:'d/m/Y H:i' }}{% else %}Sin apertura registrada{% endif %}</small></article>
+  <article class="metric-card"><span>Documentación</span><strong>{{ object.document_progress }}/3</strong><small>{% if object.documents_complete %}Documentos completos{% else %}Pendiente del cliente{% endif %}</small></article>
+  <article class="metric-card {% if object.identity_verified %}accent-green{% endif %}"><span>Identidad</span><strong style="font-size:20px">{{ object.get_facial_verification_status_display }}</strong><small>Prueba de vida: {{ object.get_facial_liveness_status_display }}</small></article>
+  <article class="metric-card {% if object.status == 'signed' %}accent-green{% endif %}"><span>Firma</span><strong style="font-size:22px">{% if object.status == 'signed' %}Completada{% else %}Pendiente{% endif %}</strong><small>{% if object.signed_at %}{{ object.signed_at|date:'d/m/Y H:i' }}{% else %}Enlace enviado {{ object.send_count }} vez{{ object.send_count|pluralize:'es' }}{% endif %}</small></article>
+</div>
+
+<div class="detail-grid">
+  <section class="card detail-card">
+    <h2>Información del servicio</h2>
+    <dl>
+      <dt>Contrato</dt><dd>{{ object.number }} · revisión {{ object.revision }}</dd>
+      <dt>Cliente</dt><dd><a href="{% url 'clients:detail' object.client.pk %}" style="color:#2146FF">{{ object.client.display_name }}</a></dd>
+      <dt>Cédula</dt><dd>{{ object.client.identification }}</dd>
+      <dt>Correo</dt><dd>{{ object.client.email }}</dd>
+      <dt>Teléfono</dt><dd>{{ object.client.phone }}</dd>
+      <dt>Tipo de servicio</dt><dd>{{ object.get_customer_type_display }}</dd>
+      <dt>Dirección de instalación</dt><dd>{{ object.installation_address }}</dd>
+      <dt>Referencia</dt><dd>{{ object.location_reference|default:'-' }}</dd>
+      <dt>Plan</dt><dd>{{ object.plan_name }}</dd>
+      <dt>Velocidad</dt><dd>{{ object.speed }}</dd>
+      <dt>Equipo</dt><dd>{{ object.equipment_description|default:'-' }} · {{ object.get_equipment_type_display }}</dd>
+      <dt>Instalación estimada</dt><dd>{{ object.estimated_installation_date|date:'d/m/Y'|default:'Por coordinar' }}</dd>
+      <dt>Observaciones</dt><dd>{{ object.commercial_notes|default:'-'|linebreaksbr }}</dd>
+    </dl>
+  </section>
+
+  <section class="card detail-card">
+    <h2>Expediente de identidad</h2>
+    <div class="document-grid" style="grid-template-columns:1fr">
+      <div class="document-card {% if object.identity_front %}complete{% endif %}">{% icon 'file' %}<strong>Cédula frontal</strong>{% if object.identity_front %}<a href="{% url 'contracts:document' object.pk 'cedula-frontal' %}" target="_blank" style="color:#2146FF;font-size:12px;font-weight:800">Ver documento protegido</a>{% else %}<small>Pendiente</small>{% endif %}</div>
+      <div class="document-card {% if object.identity_back %}complete{% endif %}">{% icon 'file' %}<strong>Cédula posterior</strong>{% if object.identity_back %}<a href="{% url 'contracts:document' object.pk 'cedula-posterior' %}" target="_blank" style="color:#2146FF;font-size:12px;font-weight:800">Ver documento protegido</a>{% else %}<small>Pendiente</small>{% endif %}</div>
+      <div class="document-card {% if object.chest_photo %}complete{% endif %}">{% icon 'user' %}<strong>Fotografía personal</strong>{% if object.chest_photo %}<a href="{% url 'contracts:document' object.pk 'foto' %}" target="_blank" style="color:#2146FF;font-size:12px;font-weight:800">Ver fotografía protegida</a>{% else %}<small>Pendiente</small>{% endif %}</div>
+      <div class="document-card {% if object.facial_capture %}complete{% endif %}">{% icon 'user' %}<strong>Captura facial</strong>{% if object.facial_capture %}<a href="{% url 'contracts:document' object.pk 'captura-facial' %}" target="_blank" style="color:#2146FF;font-size:12px;font-weight:800">Ver captura protegida</a>{% else %}<small>Pendiente</small>{% endif %}</div>
+    </div>
+
+    <div style="margin-top:18px;padding-top:16px;border-top:1px solid #EDF1F7">
+      <span class="eyebrow">VERIFICACIÓN FACIAL</span>
+      <strong style="display:block;margin-top:5px">{{ object.get_facial_verification_status_display }}</strong>
+      <small style="display:block;margin-top:4px">Prueba de vida: {{ object.get_facial_liveness_status_display }} · Intentos: {{ object.facial_verification_attempts }}</small>
+      {% if object.facial_match_score %}<small style="display:block;margin-top:4px">Coincidencia 1:1: {{ object.facial_match_score|floatformat:5 }}</small>{% endif %}
+      {% if object.facial_verified_at %}<small style="display:block;margin-top:4px">Verificado: {{ object.facial_verified_at|date:'d/m/Y H:i' }}</small>{% endif %}
+      {% if object.facial_manual_reviewed_by %}<small style="display:block;margin-top:4px">Revisión manual: {{ object.facial_manual_reviewed_by }} · {{ object.facial_manual_reviewed_at|date:'d/m/Y H:i' }}</small>{% endif %}
+    </div>
+
+    {% if object.facial_verification_status == 'review_required' and object.facial_liveness_status == 'passed' %}
+      <form method="post" action="{% url 'contracts:approve_facial_review' object.pk %}" style="margin-top:15px;padding:14px;border:1px solid #E8CA78;background:#FFF9EA;border-radius:12px">
+        {% csrf_token %}
+        <label style="font-size:11px;font-weight:800;color:#805900">APROBACIÓN MANUAL</label>
+        <textarea class="form-control" name="reason" rows="3" required minlength="8" placeholder="Describe brevemente qué verificaste visualmente en la cédula y la captura facial."></textarea>
+        <button class="btn btn-success" style="margin-top:9px">Aprobar identidad</button>
+      </form>
+    {% endif %}
+
+    {% if object.status == 'signed' %}
+      <div style="margin-top:18px;padding-top:16px;border-top:1px solid #EDF1F7">
+        <span class="eyebrow">FIRMA ELECTRÓNICA</span><strong style="display:block;margin-top:5px">{{ object.signed_name }}</strong>
+        <small style="display:block;margin-top:5px">IP: {{ object.signed_ip }} · {{ object.signed_at|date:'d/m/Y H:i' }}</small>
+        <small style="display:block;word-break:break-all;margin-top:6px">Huella expediente: {{ object.integrity_hash }}</small>
+        {% if object.signed_pdf_sha256 %}<small style="display:block;word-break:break-all;margin-top:6px">SHA-256 PDF final: {{ object.signed_pdf_sha256 }}</small>{% endif %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

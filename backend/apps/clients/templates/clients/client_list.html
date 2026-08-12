@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load ui %}
+{% block title %}Clientes | Navegare D Tech{% endblock %}
+{% block content %}
+<div class="page-header"><div><span class="eyebrow">REGISTROS DE APOYO</span><h1>Clientes</h1><p>Esta pantalla sirve para administrar los datos que se usan al crear contratos.</p></div><a class="btn btn-primary" href="{% url 'clients:create' %}">{% icon 'plus' %} Nuevo cliente</a></div>
+<section class="card table-card">
+  <form method="get" class="table-toolbar"><input class="form-control search-input" name="q" value="{{ q }}" placeholder="Buscar por nombre, cédula, correo o teléfono"><button class="btn btn-secondary">Buscar</button></form>
+  <div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Cédula</th><th>Contacto</th><th>Ubicación</th><th></th></tr></thead><tbody>
+    {% for object in objects %}<tr><td><strong>{{ object.display_name }}</strong></td><td>{{ object.identification }}</td><td>{{ object.phone }}<small>{{ object.email }}</small></td><td>{{ object.city|default:'-' }}{% if object.province %}, {{ object.province }}{% endif %}</td><td class="actions-cell"><a class="icon-button" href="{% url 'clients:detail' object.pk %}" title="Ver">{% icon 'eye' %}</a><a class="icon-button" href="{% url 'clients:update' object.pk %}" title="Editar">{% icon 'edit' %}</a></td></tr>
+    {% empty %}<tr><td colspan="5"><div class="empty-state">No hay clientes registrados.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

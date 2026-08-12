@@ -1,0 +1,19 @@
+<div class="modal-backdrop" data-modal hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <button type="button" class="modal-close" data-modal-close>{% load ui i18n %}{% icon 'x' %}</button>
+    <span class="eyebrow">{% translate "CONFIRMACIÓN" %}</span>
+    <h2 id="confirm-title" data-modal-title>{% translate "Confirmar acción" %}</h2>
+    <p data-modal-text>{% translate "Esta acción requiere confirmación." %}</p>
+    <form method="post" data-modal-form>
+      {% csrf_token %}
+      <div class="field" data-reason-field hidden>
+        <label for="modal-reason">{% translate "Motivo" %}</label>
+        <textarea id="modal-reason" name="reason" rows="4" class="form-control"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-modal-close>{% translate "Cancelar" %}</button>
+        <button type="submit" class="btn btn-danger" data-modal-submit>{% translate "Confirmar" %}</button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,538 @@
+{% load static ui %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#020A2E">
+  <title>Contrato {{ object.number }} | Navegare D Tech</title>
+  <link rel="stylesheet" href="{% static 'common/css/app.css' %}">
+</head>
+<body class="public-page">
+  <main class="public-shell">
+    <header class="public-brand">
+      <div class="public-wordmark"><span>NAVEGARE</span><strong>D TECH</strong></div>
+      <div class="secure-chip"><span class="fiber-dot"></span> ENLACE SEGURO PERSONAL</div>
+    </header>
+
+    {% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}
+
+    <section class="public-card">
+      <div class="public-title">
+        <div>
+          <span class="eyebrow">CONTRATO DIGITAL {{ object.number }}</span>
+          <h1>Revisa, verifica tu identidad y firma</h1>
+          <p>Hola {{ object.display_client_name }}. Completa el proceso para habilitar la programación de tu instalación.</p>
+        </div>
+        <span class="status-pill status-{{ object.status }}">{{ object.get_status_display }}</span>
+      </div>
+
+      <div class="stepper stepper-four">
+        <div class="step done">1 · <b>Contrato</b></div>
+        <div class="step {% if object.documents_complete %}done{% else %}active{% endif %}">2 · <b>Documentos</b></div>
+        <div class="step {% if object.identity_verified %}done{% elif object.documents_complete %}active{% endif %}">3 · <b>Rostro</b></div>
+        <div class="step {% if object.identity_verified %}active{% endif %}">4 · <b>Firma</b></div>
+      </div>
+
+      <section class="public-section">
+        <h2>1. Datos del contrato</h2>
+        <div class="public-info-grid">
+          <div class="info-box"><small>Cliente</small><strong>{{ object.display_client_name }}</strong></div>
+          <div class="info-box"><small>Cédula</small><strong>{{ object.display_client_identification }}</strong></div>
+          <div class="info-box"><small>Plan</small><strong>{{ object.plan_name }}</strong></div>
+          <div class="info-box"><small>Velocidad</small><strong>{{ object.speed }}</strong></div>
+          <div class="info-box"><small>Mensualidad</small><strong>${{ object.monthly_fee|floatformat:2 }}</strong></div>
+          <div class="info-box"><small>Instalación</small><strong>${{ object.installation_fee|floatformat:2 }}</strong></div>
+          <div class="info-box" style="grid-column:1/-1"><small>Dirección de instalación</small><strong>{{ object.installation_address }}</strong></div>
+        </div>
+        <div class="terms-preview">
+          <strong>Términos y condiciones</strong>
+          <div>{{ object.display_terms|linebreaksbr }}</div>
+        </div>
+        <p style="margin:15px 0 0"><a class="btn btn-secondary" href="{% url 'contracts:public_pdf' object.public_token %}" target="_blank">{% icon 'download' %} Ver contrato completo en PDF</a></p>
+      </section>
+
+      <section class="public-section">
+        <h2>2. Documentación de identidad</h2>
+        <p class="muted">Sube fotografías claras, completas y legibles. JPG, PNG o WEBP; máximo 8 MB por imagen. La cédula frontal y posterior formarán parte del anexo del PDF final firmado.</p>
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}<input type="hidden" name="action" value="upload_documents">
+          <div class="upload-grid">
+            <label class="upload-box {% if object.identity_front %}complete{% endif %}">
+              <div>{% icon 'file' %}<strong>Cédula frontal</strong><small>{% if object.identity_front %}Archivo recibido ✓{% else %}Fotografía completa del frente de tu cédula{% endif %}</small></div>
+              <span id="front-name" class="upload-action">{% if object.identity_front %}Reemplazar archivo{% else %}Seleccionar archivo{% endif %}</span>
+              <input type="file" name="identity_front" accept="image/jpeg,image/png,image/webp" data-file-input data-file-target="#front-name">
+            </label>
+            <label class="upload-box {% if object.identity_back %}complete{% endif %}">
+              <div>{% icon 'file' %}<strong>Cédula posterior</strong><small>{% if object.identity_back %}Archivo recibido ✓{% else %}Fotografía completa del reverso de tu cédula{% endif %}</small></div>
+              <span id="back-name" class="upload-action">{% if object.identity_back %}Reemplazar archivo{% else %}Seleccionar archivo{% endif %}</span>
+              <input type="file" name="identity_back" accept="image/jpeg,image/png,image/webp" data-file-input data-file-target="#back-name">
+            </label>
+            <label class="upload-box {% if object.chest_photo %}complete{% endif %}">
+              <div>{% icon 'user' %}<strong>Fotografía personal</strong><small>{% if object.chest_photo %}Archivo recibido ✓{% else %}Foto de frente, aproximadamente a la altura del pecho{% endif %}</small></div>
+              <span id="photo-name" class="upload-action">{% if object.chest_photo %}Reemplazar archivo{% else %}Seleccionar archivo{% endif %}</span>
+              <input type="file" name="chest_photo" accept="image/jpeg,image/png,image/webp" data-file-input data-file-target="#photo-name">
+            </label>
+          </div>
+          <button class="btn btn-primary" style="margin-top:14px">{% icon 'check' %} Guardar documentos</button>
+        </form>
+      </section>
+
+      <section class="public-section" id="verificacion-facial">
+        <h2>3. Verificación facial automática</h2>
+        <p class="muted">Al iniciar, el sistema detectará tu rostro automáticamente, comprobará movimiento y lo comparará 1:1 con la fotografía principal de tu cédula. No necesitas tomar fotografías manualmente.</p>
+
+        {% if object.identity_verified %}
+          <div class="identity-result success-result">
+            <div class="identity-result-icon">✓</div>
+            <div><strong>Identidad verificada</strong><span>{{ object.get_facial_verification_status_display }} · Prueba de vida superada</span>{% if object.facial_verified_at %}<small>{{ object.facial_verified_at|date:'d/m/Y H:i' }}</small>{% endif %}</div>
+          </div>
+        {% elif object.facial_verification_status == 'review_required' %}
+          <div class="identity-result review-result">
+            <div class="identity-result-icon">!</div>
+            <div><strong>Verificación en revisión</strong><span>La prueba de vida fue superada. Navegare D Tech debe revisar la coincidencia antes de habilitar la firma. También puedes intentar nuevamente.</span></div>
+          </div>
+        {% elif object.facial_verification_status == 'failed' %}
+          <div class="identity-result failed-result">
+            <div class="identity-result-icon">×</div>
+            <div><strong>No se pudo verificar la identidad</strong><span>Intenta nuevamente con buena iluminación, sin gafas oscuras y manteniendo una sola persona frente a la cámara.</span></div>
+          </div>
+        {% endif %}
+
+        {% if not object.identity_verified %}
+          {% if not object.documents_complete %}<div class="alert warning">Primero debes guardar las tres fotografías del paso 2.</div>{% endif %}
+          <form method="post" id="face-form" data-documents-complete="{{ object.documents_complete|yesno:'true,false' }}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="verify_face">
+            <input type="hidden" name="face_center" id="face-center">
+            <input type="hidden" name="face_side_a" id="face-side-a">
+            <input type="hidden" name="face_side_b" id="face-side-b">
+            <label class="consent-item biometric-consent"><input type="checkbox" name="biometric_consent" id="biometric-consent" required><span>Autorizo expresamente el tratamiento de mi captura facial para compararla 1:1 con la fotografía de mi cédula y ejecutar la prueba de vida necesaria para verificar mi identidad en este contrato.</span></label>
+
+            <div class="camera-card {% if not object.documents_complete %}camera-disabled{% endif %}" id="camera-card">
+              <div class="camera-stage">
+                <video id="face-video" playsinline autoplay muted></video>
+                <div class="face-guide auto-face-guide" aria-hidden="true"><span class="face-scan-line"></span></div>
+                <div class="face-live-badge" id="face-live-badge" hidden><span class="face-live-dot"></span><span id="face-live-label">Escaneando</span></div>
+                <div class="camera-placeholder" id="camera-placeholder">
+                  <span class="camera-symbol">◎</span>
+                  <strong>Verificación facial</strong>
+                  <small>Autoriza el uso de la cámara y pulsa iniciar.</small>
+                </div>
+              </div>
+              <canvas id="face-canvas" width="640" height="640" hidden></canvas>
+
+              <div class="auto-scan-status" id="auto-scan-status" aria-live="polite">
+                <span class="auto-scan-status-icon" id="auto-scan-status-icon">◎</span>
+                <div><strong id="auto-scan-title">Listo para iniciar</strong><small id="camera-instruction">Mantén el rostro dentro del óvalo y sigue las indicaciones.</small></div>
+              </div>
+
+              <div class="capture-progress auto-capture-progress">
+                <div data-capture-dot="center"><b>1</b><span>Frente</span></div>
+                <div data-capture-dot="sideA"><b>2</b><span>Movimiento</span></div>
+                <div data-capture-dot="sideB"><b>3</b><span>Validación</span></div>
+              </div>
+
+              <div class="camera-actions">
+                <button type="button" class="btn btn-primary" id="start-camera" disabled>{% if object.facial_verification_status == 'failed' or object.facial_verification_status == 'review_required' %}Reintentar verificación{% else %}Iniciar verificación{% endif %}</button>
+                <button type="button" class="btn btn-secondary" id="restart-camera" hidden>Reiniciar</button>
+              </div>
+              <small class="camera-privacy">El escaneo captura automáticamente tres instantes durante la prueba de vida. Las capturas de movimiento se procesan temporalmente y no se conservan; únicamente se guarda la captura frontal como evidencia del expediente.</small>
+            </div>
+          </form>
+        {% endif %}
+      </section>
+
+      <section class="public-section" id="firma-electronica">
+        <h2>4. Firma electrónica</h2>
+        {% if not object.documents_complete %}<div class="alert warning">Debes completar la documentación de identidad antes de firmar.</div>{% elif not object.identity_verified %}<div class="alert warning">La firma se habilitará cuando la verificación facial y la prueba de vida estén aprobadas.</div>{% endif %}
+        <form method="post" id="signature-form">
+          {% csrf_token %}<input type="hidden" name="action" value="sign"><input type="hidden" name="signature_data" id="signature-data">
+          <div class="field"><label for="signer-name">Nombre completo del firmante</label><input id="signer-name" class="form-control" name="name" value="{{ object.display_client_name }}" autocomplete="name" required></div>
+
+          <div class="signature-mobile-card">
+            <div class="signature-preview-box" id="signature-preview-box">
+              <div class="signature-preview-empty" id="signature-preview-empty"><span>✍</span><strong>Firma pendiente</strong><small>Abre el panel para firmar cómodamente con el dedo.</small></div>
+              <img id="signature-preview" alt="Vista previa de la firma" hidden>
+            </div>
+            <button type="button" class="btn btn-primary btn-full" id="open-signature" {% if not object.identity_verified %}disabled style="opacity:.55;cursor:not-allowed"{% endif %}>Poner firma</button>
+          </div>
+
+          <div class="consent-list">
+            <label class="consent-item"><input type="checkbox" name="electronic_consent" required><span>Acepto utilizar mi firma electrónica para este contrato y reconozco que representa mi aceptación.</span></label>
+            <label class="consent-item"><input type="checkbox" name="agreement_consent" required><span>Confirmo que revisé mis datos, el plan, los valores, los términos y que la documentación entregada me corresponde.</span></label>
+            <label class="consent-item"><input type="checkbox" name="privacy_consent" required><span>Autorizo el tratamiento de mis documentos, fotografía y datos biométricos exclusivamente para verificar mi identidad, gestionar este contrato, la instalación y el soporte del servicio.</span></label>
+          </div>
+          <button class="btn btn-success btn-full" {% if not object.identity_verified %}disabled style="opacity:.55;cursor:not-allowed"{% endif %}>{% icon 'check' %} Firmar contrato</button>
+        </form>
+
+        <div class="danger-zone"><details><summary style="cursor:pointer;color:#8B2631;font-weight:800;font-size:12px">No deseo aceptar este contrato</summary><form method="post" style="margin-top:13px">{% csrf_token %}<input type="hidden" name="action" value="decline"><div class="form-grid"><div class="field"><label>Nombre completo</label><input class="form-control" name="name" required></div><div class="field"><label>Motivo</label><input class="form-control" name="reason" required></div></div><button class="btn btn-danger" style="margin-top:12px">Rechazar contrato</button></form></details></div>
+      </section>
+    </section>
+  </main>
+
+
+  <div class="signature-fullscreen" id="signature-fullscreen" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="signature-modal-title">
+    <div class="signature-fullscreen-header">
+      <div><small>FIRMA ELECTRÓNICA</small><strong id="signature-modal-title">Firma dentro del área</strong></div>
+      <button type="button" class="signature-close" id="close-signature" aria-label="Cerrar">×</button>
+    </div>
+    <div class="signature-fullscreen-body">
+      <div class="signature-fullscreen-hint">Usa el dedo o el mouse. Puedes girar el teléfono si deseas más espacio.</div>
+      <div class="signature-pad-stage"><canvas class="signature-full-canvas" id="signature-canvas" aria-label="Área de firma a pantalla completa"></canvas></div>
+    </div>
+    <div class="signature-fullscreen-actions">
+      <button type="button" class="btn btn-secondary" id="clear-signature">Limpiar</button>
+      <button type="button" class="btn btn-primary" id="save-signature">Guardar firma</button>
+    </div>
+  </div>
+
+<script src="{% static 'common/js/app.js' %}"></script>
+<script>
+(() => {
+  const faceForm = document.getElementById('face-form');
+  if (!faceForm) return;
+
+  const documentsComplete = faceForm.dataset.documentsComplete === 'true';
+  const video = document.getElementById('face-video');
+  const canvas = document.getElementById('face-canvas');
+  const placeholder = document.getElementById('camera-placeholder');
+  const cameraCard = document.getElementById('camera-card');
+  const startButton = document.getElementById('start-camera');
+  const restartButton = document.getElementById('restart-camera');
+  const biometricConsent = document.getElementById('biometric-consent');
+  const title = document.getElementById('auto-scan-title');
+  const instruction = document.getElementById('camera-instruction');
+  const statusIcon = document.getElementById('auto-scan-status-icon');
+  const liveBadge = document.getElementById('face-live-badge');
+  const liveLabel = document.getElementById('face-live-label');
+  const outputs = [document.getElementById('face-center'), document.getElementById('face-side-a'), document.getElementById('face-side-b')];
+  const dots = [...document.querySelectorAll('[data-capture-dot]')];
+  const csrf = faceForm.querySelector('[name="csrfmiddlewaretoken"]');
+
+  let stream = null;
+  let stage = 0;
+  let stableHits = 0;
+  let firstSideYaw = null;
+  let runId = 0;
+  let autoSubmitting = false;
+
+  const stages = [
+    {pose: 'center', title: 'Mira al frente', detail: 'Mantén el rostro centrado dentro del óvalo.'},
+    {pose: 'side_any', title: 'Prueba de vida', detail: 'Gira ligeramente la cabeza hacia cualquiera de los lados.'},
+    {pose: 'side_opposite', title: 'Último movimiento', detail: 'Ahora gira la cabeza hacia el lado contrario.'}
+  ];
+
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  function setStatus(main, detail, state = 'scanning') {
+    title.textContent = main;
+    instruction.textContent = detail;
+    statusIcon.textContent = state === 'success' ? '✓' : state === 'error' ? '!' : '◎';
+    cameraCard.classList.remove('scan-state-scanning', 'scan-state-success', 'scan-state-error', 'scan-state-verifying');
+    cameraCard.classList.add(`scan-state-${state}`);
+  }
+
+  function updateDots() {
+    dots.forEach((dot, index) => {
+      dot.classList.toggle('captured', index < stage);
+      dot.classList.toggle('current', index === stage && stage < 3);
+    });
+  }
+
+  function stopCamera() {
+    runId += 1;
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    liveBadge.hidden = true;
+  }
+
+  function resetScan() {
+    stopCamera();
+    stage = 0;
+    stableHits = 0;
+    firstSideYaw = null;
+    autoSubmitting = false;
+    outputs.forEach(input => input.value = '');
+    updateDots();
+    placeholder.hidden = false;
+    startButton.hidden = false;
+    startButton.disabled = !documentsComplete || !biometricConsent.checked;
+    restartButton.hidden = true;
+    liveBadge.hidden = true;
+    setStatus('Listo para iniciar', 'Mantén el rostro dentro del óvalo y sigue las indicaciones.', 'scanning');
+  }
+
+  function snapshot() {
+    if (!stream || video.videoWidth < 100 || video.videoHeight < 100) return null;
+    const ctx = canvas.getContext('2d');
+    const size = Math.min(video.videoWidth, video.videoHeight);
+    const sx = (video.videoWidth - size) / 2;
+    const sy = (video.videoHeight - size) / 2;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(video, sx, sy, size, size, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.84);
+  }
+
+  async function probeFrame(frame) {
+    const payload = new FormData();
+    payload.append('csrfmiddlewaretoken', csrf.value);
+    payload.append('action', 'face_probe');
+    payload.append('biometric_consent', 'on');
+    payload.append('frame', frame);
+    payload.append('pose', stages[stage].pose);
+    if (stage === 2 && firstSideYaw !== null) payload.append('reference_yaw', String(firstSideYaw));
+
+    const response = await fetch(window.location.pathname, {
+      method: 'POST',
+      body: payload,
+      credentials: 'same-origin',
+      headers: {'X-Requested-With': 'XMLHttpRequest'}
+    });
+    let data = null;
+    try { data = await response.json(); } catch (_) {}
+    if (!response.ok || !data) throw new Error((data && data.message) || 'No se pudo analizar la cámara.');
+    return data;
+  }
+
+  async function scanningLoop(currentRun) {
+    await sleep(450);
+    while (stream && currentRun === runId && stage < 3) {
+      const frame = snapshot();
+      if (!frame) {
+        setStatus(stages[stage].title, 'Esperando imagen de la cámara…');
+        await sleep(350);
+        continue;
+      }
+
+      try {
+        const result = await probeFrame(frame);
+        if (currentRun !== runId || !stream) return;
+
+        if (!result.ready) {
+          stableHits = 0;
+          setStatus(stages[stage].title, result.message || stages[stage].detail, 'scanning');
+          liveLabel.textContent = 'Buscando rostro';
+          await sleep(380);
+          continue;
+        }
+
+        stableHits += 1;
+        setStatus('Rostro detectado', stableHits < 2 ? 'Mantén la posición un instante…' : result.message, 'scanning');
+        liveLabel.textContent = 'Rostro detectado';
+
+        // Dos lecturas válidas consecutivas evitan capturas accidentales.
+        if (stableHits >= 2) {
+          outputs[stage].value = frame;
+          if (stage === 1) firstSideYaw = Number(result.yaw || 0);
+          stage += 1;
+          stableHits = 0;
+          updateDots();
+
+          if (stage >= 3) {
+            liveLabel.textContent = 'Datos escaneados';
+            setStatus('Datos correctamente escaneados', 'Verificando identidad con la fotografía de tu cédula…', 'verifying');
+            stopCamera();
+            autoSubmitting = true;
+            await sleep(650);
+            HTMLFormElement.prototype.submit.call(faceForm);
+            return;
+          }
+
+          setStatus(stages[stage].title, stages[stage].detail, 'scanning');
+          await sleep(800);
+        } else {
+          await sleep(260);
+        }
+      } catch (error) {
+        stableHits = 0;
+        setStatus('Escaneo interrumpido', error.message || 'No pudimos analizar la cámara.', 'error');
+        restartButton.hidden = false;
+        liveLabel.textContent = 'Reintentar';
+        await sleep(800);
+      }
+    }
+  }
+
+  async function startScan() {
+    if (!documentsComplete || !biometricConsent.checked) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus('Cámara no disponible', 'Abre este enlace usando HTTPS y un navegador compatible.', 'error');
+      return;
+    }
+
+    try {
+      stopCamera();
+      stage = 0;
+      stableHits = 0;
+      firstSideYaw = null;
+      autoSubmitting = false;
+      outputs.forEach(input => input.value = '');
+      updateDots();
+
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {facingMode: {ideal: 'user'}, width: {ideal: 1280}, height: {ideal: 1280}}
+      });
+      const currentRun = ++runId;
+      video.srcObject = stream;
+      await video.play();
+      placeholder.hidden = true;
+      liveBadge.hidden = false;
+      liveLabel.textContent = 'Escaneando';
+      startButton.hidden = true;
+      restartButton.hidden = false;
+      setStatus(stages[0].title, stages[0].detail, 'scanning');
+      scanningLoop(currentRun);
+    } catch (error) {
+      stopCamera();
+      const denied = error && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
+      setStatus(
+        denied ? 'Permiso de cámara bloqueado' : 'No pudimos abrir la cámara',
+        denied ? 'Permite la cámara para este sitio y vuelve a intentarlo.' : 'Cierra otras aplicaciones que usen la cámara y reintenta.',
+        'error'
+      );
+      startButton.hidden = false;
+      startButton.disabled = false;
+      restartButton.hidden = true;
+    }
+  }
+
+  biometricConsent.addEventListener('change', () => {
+    startButton.disabled = !documentsComplete || !biometricConsent.checked;
+    if (!biometricConsent.checked && stream) resetScan();
+  });
+  startButton.addEventListener('click', startScan);
+  restartButton.addEventListener('click', startScan);
+  faceForm.addEventListener('submit', event => {
+    if (autoSubmitting) return;
+    if (outputs.some(input => !input.value)) {
+      event.preventDefault();
+      setStatus('Escaneo incompleto', 'Pulsa “Iniciar verificación” y deja que el proceso termine automáticamente.', 'error');
+    }
+  });
+  window.addEventListener('pagehide', stopCamera);
+  updateDots();
+})();
+</script>
+<script>
+(() => {
+  const modal = document.getElementById('signature-fullscreen');
+  const canvas = document.getElementById('signature-canvas');
+  const form = document.getElementById('signature-form');
+  const openButton = document.getElementById('open-signature');
+  const closeButton = document.getElementById('close-signature');
+  const clearButton = document.getElementById('clear-signature');
+  const saveButton = document.getElementById('save-signature');
+  const output = document.getElementById('signature-data');
+  const preview = document.getElementById('signature-preview');
+  const previewEmpty = document.getElementById('signature-preview-empty');
+  if (!modal || !canvas || !form || !openButton) return;
+
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+  let hasInk = false;
+  let savedSignature = '';
+
+  function configureCanvas(source = savedSignature) {
+    const rect = canvas.getBoundingClientRect();
+    const ratio = Math.max(window.devicePixelRatio || 1, 1);
+    canvas.width = Math.max(1, Math.floor(rect.width * ratio));
+    canvas.height = Math.max(1, Math.floor(rect.height * ratio));
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#06164D';
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    hasInk = false;
+    if (source) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, rect.width, rect.height);
+        hasInk = true;
+      };
+      img.src = source;
+    }
+  }
+
+  function openModal() {
+    modal.hidden = false;
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('signature-modal-open');
+    requestAnimationFrame(() => configureCanvas(savedSignature));
+  }
+
+  function closeModal() {
+    modal.hidden = true;
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('signature-modal-open');
+  }
+
+  function point(event) {
+    const rect = canvas.getBoundingClientRect();
+    return [event.clientX - rect.left, event.clientY - rect.top];
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    drawing = true;
+    canvas.setPointerCapture?.(event.pointerId);
+    const [x, y] = point(event);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drawing) return;
+    event.preventDefault();
+    const [x, y] = point(event);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    hasInk = true;
+  });
+  const finish = event => {
+    if (!drawing) return;
+    event.preventDefault();
+    drawing = false;
+    try { canvas.releasePointerCapture?.(event.pointerId); } catch (_) {}
+  };
+  canvas.addEventListener('pointerup', finish);
+  canvas.addEventListener('pointercancel', finish);
+
+  openButton.addEventListener('click', openModal);
+  closeButton.addEventListener('click', closeModal);
+  clearButton.addEventListener('click', () => {
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width, rect.height);
+    hasInk = false;
+  });
+  saveButton.addEventListener('click', () => {
+    if (!hasInk) {
+      alert('Dibuja tu firma antes de guardarla.');
+      return;
+    }
+    savedSignature = canvas.toDataURL('image/png');
+    output.value = savedSignature;
+    preview.src = savedSignature;
+    preview.hidden = false;
+    previewEmpty.hidden = true;
+    openButton.textContent = 'Cambiar firma';
+    closeModal();
+  });
+  modal.addEventListener('click', event => {
+    if (event.target === modal) closeModal();
+  });
+  form.addEventListener('submit', event => {
+    if (!output.value) {
+      event.preventDefault();
+      alert('Pulsa “Poner firma” y guarda tu firma antes de continuar.');
+      openModal();
+    }
+  });
+  window.addEventListener('resize', () => {
+    if (!modal.hidden) configureCanvas(savedSignature);
+  });
+})();
+</script>
+</body>
+</html>

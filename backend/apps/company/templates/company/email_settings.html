@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Correo SMTP | Navegare D Tech{% endblock %}
+{% block content %}
+<div class="page-header"><div><span class="eyebrow">CONFIGURACIÓN</span><h1>Correo SMTP</h1><p>Configura el servidor que enviará contratos, copias firmadas, asignaciones y recordatorios.</p></div></div>
+{% include 'company/_settings_nav.html' %}
+<div class="detail-grid">
+  <form method="post" class="card form-card">{% csrf_token %}<h2 style="margin-bottom:18px">Servidor de salida</h2><div class="form-grid">{% for field in form %}<div class="field {% if field.name == 'host' or field.name == 'username' or field.name == 'password' or field.name == 'from_email' or field.name == 'from_name' or field.name == 'reply_to' %}span-2{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}</div><div class="form-actions"><button class="btn btn-primary">Guardar SMTP</button></div></form>
+  <section class="card detail-card"><h2>Prueba y actividad</h2><form method="post" action="{% url 'company:test_email' %}" style="margin:16px 0 22px">{% csrf_token %}<div class="field"><label>Enviar correo de prueba a</label><input class="form-control" type="email" name="destination" placeholder="correo@ejemplo.com" required></div><button class="btn btn-secondary" style="margin-top:10px">Enviar prueba</button></form><span class="eyebrow">ÚLTIMOS ENVÍOS</span><div class="compact-list compact-in-card">{% for log in email_logs %}<div style="padding:11px 0;border-bottom:1px solid #EDF1F7"><strong style="display:block;font-size:12px">{{ log.subject }}</strong><small>{{ log.recipient }} · {{ log.get_status_display }} · {{ log.created_at|date:'d/m/Y H:i' }}</small>{% if log.error %}<small style="display:block;color:#AF2634">{{ log.error|truncatechars:100 }}</small>{% endif %}</div>{% empty %}<p class="empty-state">Todavía no hay envíos registrados.</p>{% endfor %}</div></section>
+</div>
+{% endblock %}
